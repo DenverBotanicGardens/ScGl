@@ -1171,7 +1171,8 @@ sg_annual <- sg %>%
 
 ## Only missing values are previous to 1986
 scgl.season.wide %>%
-  filter(is.na(ppt_fall)) %>%
+  # filter(is.na(ppt_fall)) %>%
+  filter(!is.na(ppt_fall)) %>%
   print(n = 100)
 
 scgl.annual.wide %>%
@@ -1188,9 +1189,6 @@ ggplot(sg_season, aes(Width.cm., Fl, color = NS))+
     se = TRUE)+
   theme_bw()
 
-## Got rid of all no climate data, back to good!!
-sg_season %>%
-  filter(is.na(tmin_winter))  ###AAAAh, now have > 8700 rows with no climate data!!! (in 2025)
 ### Minimum width of reproductive by species  
 sg %>%
   group_by(NS, SiteSame, Year) %>%
@@ -1299,16 +1297,6 @@ sg_annual %>%
 Survival - need merge year to year like what I made for Dan Doak but add a survived or not
 ```{r}
 
-## Here, the climate are the 12 months previous to Year.x, need it to be to Year.y
-# sg_annual_scaled_merged <- sg_annual %>%
-#   group_by(Site, SiteSame, NS, Transect, Tag, Year) %>%
-#   left_join(sg.new, by = c("Site","SiteSame","NS","Tag","Transect")) %>%
-#   dplyr::select(Year.x:Transect, Width.cm..x:Minis.x, FlNum:Year.y, Width.cm..y:Minis.y) %>%
-#   filter(Year.x == Year.y-1) %>%
-#   filter(Width.cm..x != 0) %>%
-#   mutate(surv = ifelse(Width.cm..y ==0, 0,1))%>%
-#   mutate(Br.x = as.factor(Br.x))
-
 sg_annual_scaled_merged <- sg.new %>%
   # group_by(Site, SiteSame, NS, Transect, Tag, Year) %>%
   left_join(sg_annual, by = c("Site","SiteSame","NS","Tag","Transect")) %>%
@@ -1377,7 +1365,7 @@ Is the weather for the months before Year.y as it should be? - No, I think it's 
 ## The effect of browsing is strongly correlated with width (-0,939) from the correlation of fixed effects. 
 lm1 <- glmer(surv~ Width.cm..x #* Br.x 
           + scalevalue_ppt + scalevalue_tmin + (1|NS), data = sg_annual_scaled_merged,
-             family = binomial)
+             family = binomial) #* best 2026
 # lm2 <- glmer(surv~ Width.cm..x * Br.x + (1|NS), data = sg_annual_scaled_merged,
 #              family = binomial) 
 # lm3 <- glmer(surv~ (Width.cm..x + Br.x + scalevalue_tmin)^2 + (1|NS), data = sg_annual_scaled_merged,
@@ -1464,35 +1452,6 @@ p1a_woBr <- sg_annual_scaled_merged %>%
 
 ggsave(paste(userpath, "Denver Botanic Gardens/Conservation - General/AllProjectsBySpecies/Sclerocactus-glaucus/Sclerocactus-glaucus_AnnualReports/",currentYr,"_Sclerocactus-glaucus_AnnualReport/",currentYr,"Fig_Survival.jpg", sep=""),p1a_woBr, width = 200, height = 110, units = 'mm', dpi=300)
 
-
-
-sg_annual_scaled_merged %>%
-  group_by(NS) %>%
-  dplyr::mutate(tempbin = cut(scalevalue_tmin, 
-                              breaks = c(min(scalevalue_tmin)-0.1, mean(scalevalue_tmin), max(scalevalue_tmin)+0.1),
-                              labels = FALSE)) %>%
-  dplyr::mutate(scalevalue_pptbin = cut(scalevalue_ppt, 
-                              breaks = c(min(scalevalue_ppt)-0.1, mean(scalevalue_ppt), max(scalevalue_ppt)+0.1),
-                              labels = FALSE)) %>%
-  ggplot(  aes(Width.cm..x,surv, color = NS, linetype = as.factor(scalevalue_pptbin)))+
-     geom_point(pch = "|")+ ## mimic a rug plot
-      geom_smooth(method = "glm",
-                  method.args = list(family = "binomial"), se=TRUE)+
-  facet_grid( ~ tempbin, 
-               labeller = labeller(tempbin = as_labeller(c("1" = "<= mean min temp",
-                                "2" = "> mean min temp")),
-         scalevalue_pptbin = as_labeller(c("1" = "<= mean ppt", "2" = "> mean ppt")),
-                    NS = as_labeller(c("S. glaucus" = expression(italic(S.~glaucus)),
-                                       "S. dawsoniae" = expression(italic(S.~dawsoniae))))
-         ))+
-    theme_dark()+
-    scale_color_manual("Species", values = c("white","deeppink4"),
-                         # labels = c("Unbrowsed","Browsed")
-                       )+
-  scale_linetype_manual("Annual PPT", labels = c("<= mean ppt", "> mean ppt"), values = c("solid","dotted")) +
-    ylab("Survival")+
-    xlab("Size (width cm)")+
-  ggtitle("a)")
 
 ```
 
