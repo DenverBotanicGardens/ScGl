@@ -1526,7 +1526,7 @@ sg_annual_FlAIC <- sg_annual %>%
   filter(!grepl("old", Site))
 
 lm1 <- glmer(Fl~ Width.cm. + scalevalue_ppt +scalevalue_tmin + (1|NS), data = sg_annual_FlAIC,
-             family = binomial) 
+             family = binomial) #* best in 2026
 
 lm2 <- glmer(Fl~ Width.cm. + (1|NS), data = sg_annual_FlAIC,
              family = binomial)
@@ -1561,7 +1561,8 @@ for(i in 2:length(lm.list)){
 }
 
 # more percent reproductive with avg width
-summary(lm3)
+# summary(lm3)
+summary(lm1)
 
 
 sg_annual %>%
@@ -2002,7 +2003,7 @@ Plant size
 head(sg)
 sg <- sg[!is.na(sg$Tag),]
 
-sg.xy <- subset(merge(sg[,c(2:5,10:11)], sg[,c(2:5,10:11)], by=c("Site","Transect","Tag"),
+sg.xy <- subset(merge(sg, sg, by=c("Site","Transect","Tag"),
                       sort=FALSE), Year.x == Year.y+1)
 head(sg.xy)
 sg.xy[is.na(sg.xy$Tag),]
@@ -2049,7 +2050,7 @@ ggheight/ggwidth,
 ```
 
 
-
+# Update unite(ch, Year2008:.... 
 ####################################################################################################################
 Mark-recapture with missing surveys   
 Simple open Jolly-Seber  
@@ -2088,7 +2089,7 @@ sg.JS <- sg.newold %>%
   pivot_wider(names_from = Year, values_from = capture, id_cols = c(Site, Transect, Tag, NS), 
               names_prefix = "Year", values_fill = "0") %>%
   ############ UPDATE ##################
-  unite(ch, Year2008:Year2025, sep="") %>%
+  unite(ch, Year2008:Year2026, sep="") %>%
   filter(grepl("1",ch))
 
 dmPlot <- model.matrix(~ -1 + Site, sg.JS)
