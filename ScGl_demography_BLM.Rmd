@@ -258,6 +258,27 @@ ggplot(   aes(Width.cm., log(FlNum), color = NS))+
 
 ```
 
+# Check data entry from twice, that plants didn't get repeated  
+```{r}
+sg %>%
+  # filter(Site == "Pyramid Rock") %>%
+  filter(Year == currentYr) %>%
+  filter(!(grepl("old", Site))) %>% ## The only repeats are between old and new as it should be
+  group_by(Site, Transect, Tag, Height.cm., Width.cm., X.coord.m., Fl, Br,Year) %>%
+  summarise(n = n()) %>%
+  filter(n >1) 
+
+sg %>% 
+  filter(Tag %in% c(1242,76.2)) %>%
+  filter(Year == 2026)
+
+# Pyramid rock, did tags that should move from transect 2 to 1 move and are not repeated? Yes, only on 1
+sg %>%
+  filter(Site == "Pyramid Rock") %>%
+  filter(Year == 2026) %>%
+  filter(Tag %in% c(397,50,61,61.01,56,602,775,604,412,412.02,800,800.01))
+
+```
 
 
 #Old and New data     
