@@ -1213,6 +1213,7 @@ ggplot(sg_season, aes(Width.cm., Fl, color = NS))+
     se = TRUE)+
   theme_bw()
 
+## ...reaches a reproductive stage by a minimum width of ...
 ### Minimum width of reproductive by species  
 sg %>%
   group_by(NS, SiteSame, Year) %>%
@@ -1318,19 +1319,31 @@ sg_annual %>%
   filter(is.na(scalevalue_tmax))
 ```  
 
-Survival - need merge year to year like what I made for Dan Doak but add a survived or not
+Survival - need merge year to year and add a survived or not   
+Why merge sg.new with sg_annual? Why not annual to annual? - now updated
+   sg.new is just without any of the old. 
 ```{r}
+sg_annual.new <- sg_annual  %>%
+  filter(!grepl("old",Site)) %>%
+  dplyr::select(Site:Y.coord.m.,Height.cm.:PhotoNumber,Vol:scalevalue_tmin)
 
-sg_annual_scaled_merged <- sg.new %>%
-  # group_by(Site, SiteSame, NS, Transect, Tag, Year) %>%
-  left_join(sg_annual, by = c("Site","SiteSame","NS","Tag","Transect")) %>%
-  dplyr::select(NS,Year.x:Transect, Width.cm..x:Minis.x, Year.y, Width.cm..y, Value_ppt:scalevalue_tmin) %>%
-  filter(Year.x == Year.y-1) %>%
+# sg_annual_scaled_merged <- sg_annual.new %>%
+#   left_join(sg_annual.new, by = c("Site","SiteSame","NS","Tag","TagID", "Transect",
+#                                   "X.coord.m.","Y.coord.m.")) %>%
+#   # dplyr::select(NS,Year.x:Transect, Width.cm..x:Minis.x, Year.y, Width.cm..y, Value_ppt:scalevalue_tmin) %>%
+#   filter(Year.x == Year.y-1) %>%
+#   filter(Width.cm..x != 0) %>%
+#   mutate(surv = ifelse(Width.cm..y ==0, 0,1))%>%
+#   mutate(Br.x = as.factor(Br.x))
+sg_annual_scaled_merged <- subset(merge(sg_annual.new, sg_annual.new, 
+                                        by = c("Site","SiteSame","NS","Tag","TagID", "Transect",
+                                  "X.coord.m.","Y.coord.m.")), Year.x == Year.y-1) %>%
   filter(Width.cm..x != 0) %>%
   mutate(surv = ifelse(Width.cm..y ==0, 0,1))%>%
   mutate(Br.x = as.factor(Br.x))
 
 
+## .y is the next year, so the climate.y's are the ones leading up to the final size and survival
 ggplot(sg_annual_scaled_merged ,  aes(Width.cm..x, surv, color = Br.x))+
   geom_point(pch="|")+
   geom_smooth(method = "glm", 
@@ -1341,7 +1354,7 @@ ggplot(sg_annual_scaled_merged ,  aes(Width.cm..x, surv, color = Br.x))+
   scale_color_manual("Browsed", values = c("dodgerblue3","goldenrod2"))
 
 ## too much precip decreases survival, but only among not browsed
-ggplot(sg_annual_scaled_merged, aes(scalevalue_ppt, surv, color = Br.x))+
+ggplot(sg_annual_scaled_merged, aes(scalevalue_ppt.y, surv, color = Br.x))+
   geom_point(pch="|")+
   geom_smooth(method = "glm", 
     method.args = list(family = "binomial"), 
@@ -1350,7 +1363,7 @@ ggplot(sg_annual_scaled_merged, aes(scalevalue_ppt, surv, color = Br.x))+
   theme_light()+
   scale_color_manual("Browsed", values = c("dodgerblue3","goldenrod2"))
 
-ggplot(sg_annual_scaled_merged, aes(scalevalue_tmax, surv, color = Br.x))+
+ggplot(sg_annual_scaled_merged, aes(scalevalue_tmax.y, surv, color = Br.x))+
   geom_point(pch="|")+
   geom_smooth(method = "glm", 
     method.args = list(family = "binomial"), 
@@ -1359,7 +1372,7 @@ ggplot(sg_annual_scaled_merged, aes(scalevalue_tmax, surv, color = Br.x))+
   theme_light()+
   scale_color_manual("Browsed", values = c("dodgerblue3","goldenrod2"))
 
-ggplot(sg_annual_scaled_merged, aes(scalevalue_tmin, surv, color = Br.x))+
+ggplot(sg_annual_scaled_merged, aes(scalevalue_tmin.y, surv, color = Br.x))+
   geom_point(pch="|")+
   geom_smooth(method = "glm", 
     method.args = list(family = "binomial"), 
@@ -1370,7 +1383,7 @@ ggplot(sg_annual_scaled_merged, aes(scalevalue_tmin, surv, color = Br.x))+
 
 sg_annual_scaled_merged %>%
   filter(Br.x == 0) %>%
-ggplot(    aes(scalevalue_tmin, surv, color = NS))+
+ggplot(    aes(scalevalue_tmin.y, surv, color = NS))+
   geom_point(pch="|")+
   geom_smooth(method = "glm", 
     method.args = list(family = "binomial"), 
@@ -1541,7 +1554,6 @@ sg_annual_scaled_merged %>%
 ```
 
 Annual instead of seasonal
-#### FIX THIS!!!!!!
 ```{r}
 ## If used weights should be scaled such that sum(weights) corresponds to number of independent observations
 sg_annual_FlAIC <- sg_annual %>%
@@ -2734,6 +2746,7 @@ save(scgl.models.rec, file = paste(userpath, "Denver Botanic Gardens/Conservatio
 load("C:/Users/deprengm/Denver Botanic Gardens/Conservation - General/AllProjectsBySpecies/Sclerocactus-glaucus/Sclerocactus-glaucus_AnnualReports/2024_Sclerocactus-glaucus_AnnualReport/2024-11-04to2024-11-04PradrecDetectionSiteScGl.Rdata")
 
 scgl.models.rec$model.table
+# 2026 best is Phi ~ Site*time, p ~ Site, f ~ Site * time
 
 
 ### A trend not as good as the next one!
@@ -2889,7 +2902,9 @@ ggplot(  aes(Width.cm..y, Width.cm..x, color = NS))+
 ,
 width = 200, height = 80, units = 'mm', dpi=300)
 
-summary(lm(Prepro~(avgH+medianW)^2, data=sg_sum))
+# Was Prepro and now is PRep??
+# And avgH is now medianH
+summary(lm(PRep~(medianH+medianW)^2, data=sg_sum))
 ```
 
 
