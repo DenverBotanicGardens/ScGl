@@ -1190,12 +1190,15 @@ sg_season <- sg %>%
 sg_annual <- sg %>%
   left_join(scgl.annual.wide, join_by("Year" == "Prev12", "SiteSame" == "Site", "NS" == "NS"))
 
-## Only missing values are previous to 1986
+## 10 missing from each year? 
 scgl.season.wide %>%
   # filter(is.na(ppt_fall)) %>%
   filter(!is.na(ppt_fall)) %>%
+  group_by(Prev12) %>%
+  summarise(n = n()) %>%
   print(n = 100)
 
+## All values
 scgl.annual.wide %>%
   filter(is.na(Value_ppt))
 
