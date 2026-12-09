@@ -1320,21 +1320,11 @@ sg_annual %>%
 ```  
 
 Survival - need merge year to year and add a survived or not   
-Why merge sg.new with sg_annual? Why not annual to annual? - now updated
-   sg.new is just without any of the old. 
 ```{r}
 sg_annual.new <- sg_annual  %>%
   filter(!grepl("old",Site)) %>%
   dplyr::select(Site:Y.coord.m.,Height.cm.:PhotoNumber,Vol:scalevalue_tmin)
 
-# sg_annual_scaled_merged <- sg_annual.new %>%
-#   left_join(sg_annual.new, by = c("Site","SiteSame","NS","Tag","TagID", "Transect",
-#                                   "X.coord.m.","Y.coord.m.")) %>%
-#   # dplyr::select(NS,Year.x:Transect, Width.cm..x:Minis.x, Year.y, Width.cm..y, Value_ppt:scalevalue_tmin) %>%
-#   filter(Year.x == Year.y-1) %>%
-#   filter(Width.cm..x != 0) %>%
-#   mutate(surv = ifelse(Width.cm..y ==0, 0,1))%>%
-#   mutate(Br.x = as.factor(Br.x))
 sg_annual_scaled_merged <- subset(merge(sg_annual.new, sg_annual.new, 
                                         by = c("Site","SiteSame","NS","Tag","TagID", "Transect",
                                   "X.coord.m.","Y.coord.m.")), Year.x == Year.y-1) %>%
@@ -1401,7 +1391,7 @@ Is the weather for the months before Year.y as it should be? - No, I think it's 
 
 ## The effect of browsing is strongly correlated with width (-0,939) from the correlation of fixed effects. 
 lm1 <- glmer(surv~ Width.cm..x #* Br.x 
-          + scalevalue_ppt + scalevalue_tmin + (1|NS), data = sg_annual_scaled_merged,
+          + scalevalue_ppt.y + scalevalue_tmin.y + (1|NS), data = sg_annual_scaled_merged,
              family = binomial) #* best 2026
 # lm2 <- glmer(surv~ Width.cm..x * Br.x + (1|NS), data = sg_annual_scaled_merged,
 #              family = binomial) 
@@ -1412,9 +1402,9 @@ lm1 <- glmer(surv~ Width.cm..x #* Br.x
 # lm5 <- glmer(surv~ Width.cm..x + Br.x + scalevalue_ppt + scalevalue_tmin +
 #              (1|NS), data = sg_annual_scaled_merged,
 #              family = binomial) 
-lm6 <- glmer(surv~ Width.cm..x + scalevalue_ppt + (1|NS), data = sg_annual_scaled_merged,
+lm6 <- glmer(surv~ Width.cm..x + scalevalue_ppt.y + (1|NS), data = sg_annual_scaled_merged,
              family = binomial)  
-lm7 <- glmer(surv~ Width.cm..x + scalevalue_tmin + (1|NS), data = sg_annual_scaled_merged,
+lm7 <- glmer(surv~ Width.cm..x + scalevalue_tmin.y + (1|NS), data = sg_annual_scaled_merged,
              family = binomial)  
 # lm8 <- glmer(surv~ Br.x + scalevalue_ppt + (1|NS), data = sg_annual_scaled_merged,
 #              family = binomial) 
@@ -1567,10 +1557,11 @@ lm1 <- glmer(Fl~ Width.cm. + scalevalue_ppt +scalevalue_tmin + (1|NS), data = sg
 lm2 <- glmer(Fl~ Width.cm. + (1|NS), data = sg_annual_FlAIC,
              family = binomial)
 
-lm3 <- glmer(Fl~ (Width.cm. + scalevalue_tmin)^2 + (1|NS), data = sg_annual_FlAIC,
-             family = binomial)
-lm8 <- glmer(Fl~ (Width.cm. + scalevalue_ppt)^2 + scalevalue_tmin + (1|NS), data = sg_annual_FlAIC,
-             family = binomial)
+## ?? I don't understand this one, 
+# lm3 <- glmer(Fl~ (Width.cm. + scalevalue_tmin)^2 + (1|NS), data = sg_annual_FlAIC,
+#              family = binomial)
+# lm8 <- glmer(Fl~ (Width.cm. + scalevalue_ppt)^2 + scalevalue_tmin + (1|NS), data = sg_annual_FlAIC,
+#              family = binomial)
 
 lm4 <- glmer(Fl~ Width.cm. + scalevalue_ppt + (1|NS), data = sg_annual_FlAIC,
              family = binomial)
@@ -1578,8 +1569,8 @@ lm4 <- glmer(Fl~ Width.cm. + scalevalue_ppt + (1|NS), data = sg_annual_FlAIC,
 lm7 <- glmer(Fl~ Width.cm. + scalevalue_tmin + (1|NS), data = sg_annual_FlAIC,
              family = binomial)  
 
-# lm9 <- glmer(Fl ~ Width.cm. + (1|NS), data = sg_annual_FlAIC,
-#              family = binomial)
+lm9 <- glmer(Fl ~ Width.cm. + scalevalue_tmin*scalevalue_ppt + (1|NS), data = sg_annual_FlAIC,
+             family = binomial)
 
 lm10 <- glmer(Fl ~ 1 + (1|NS), data = sg_annual_FlAIC,
              family = binomial)
@@ -1587,8 +1578,10 @@ lm10 <- glmer(Fl ~ 1 + (1|NS), data = sg_annual_FlAIC,
 # lm6 <- glmer(Fl~ Width.cm. + scalevalue_ppt + (1|NS), data = sg_annual_FlAIC,
 #              family = binomial)  
 
-lm.list <- list(lm1, lm2, lm3, # lm4,
-                lm8, lm7, lm10) # lm6 lm9, 
+lm.list <- list(lm1, lm2, # lm3, 
+                lm4,
+                # lm8, 
+                lm7, lm9, lm10) # lm6 lm9, 
 lm.names <- as.character(unlist(lapply(lm.list,formula)))
 (lm.results <- aictab(lm.list, modnames=lm.names))
 #evidence ratio 
